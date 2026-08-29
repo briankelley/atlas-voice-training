@@ -118,6 +118,30 @@ RUN mkdir -p /data /output /workspace
 COPY container-entrypoint.sh /app/container-entrypoint.sh
 RUN chmod +x /app/container-entrypoint.sh
 
+# ---------------------------------------------------------------------------
+# Reconcile the numpy ABI.
+#
+# Earlier layers leave numpy at 2.x: librosa is installed unpinned, which pulls
+# the latest numba, which requires numpy>=1.24 and so overrides the "numpy<2.0"
+# pin from the base layer. That breaks pyarrow (compiled against numpy 1.x),
+# and also torch 1.13.1 and tensorflow 2.8.1, which need numpy 1.x.
+#
+# tensorflow-cpu 2.8.1 requires numpy<1.23, so 1.22.4 is the ceiling for the
+# whole stack. Everything below is the newest version compatible with it.
+# scikit-learn is held at 1.1.3 because 1.4+ imports pyarrow on import.
+# matplotlib is required: acoustics/atmosphere.py imports pyplot, and
+# openwakeword/data.py imports acoustics. 3.7.5 is the last line allowing numpy<1.23.
+RUN python3.10 -m pip install --no-cache-dir \
+    "numpy==1.22.4" \
+    "scipy==1.10.1" \
+    "numba==0.56.4" \
+    "llvmlite==0.39.1" \
+    "scikit-learn==1.1.3" \
+    "pandas==1.5.3" \
+    "pyarrow==14.0.2" \
+    "matplotlib==3.7.5" \
+    "contourpy==1.2.1"
+
 # Verify installations
 RUN python3.10 -c "import torch; print(f'PyTorch {torch.__version__}, CUDA: {torch.cuda.is_available()}')" \
     && python3.10 -c "import tensorflow as tf; print(f'TensorFlow {tf.__version__}')" 2>/dev/null || true \
