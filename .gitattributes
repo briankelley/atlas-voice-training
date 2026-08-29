@@ -1,0 +1,10 @@
+# Shell scripts must keep LF line endings.
+#
+# container-entrypoint.sh is COPYed into the training image, so a CRLF checkout
+# produces a container that fails immediately: the shebang becomes "#!/bin/bash\r"
+# and every line continuation breaks. train-wakeword.sh and train.sh fail the same
+# way when run under WSL. Windows clones default to core.autocrlf=true, which
+# rewrites these files to CRLF unless this file says otherwise.
+*.sh text eol=lf
+Dockerfile* text eol=lf
+*.yml text eol=lf
